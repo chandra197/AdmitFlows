@@ -49,6 +49,8 @@ insert into platform_admins (user_id, name)
 select id, 'Your Name' from auth.users where email = 'you@example.com';
 ```
 
+Supabase answers "Success. No rows returned" even when this worked. To check, run `select name from platform_admins;`. If your name is missing, the email didn't match the user from step 1.
+
 3. Sign in at `/admin` on the website.
 
 ## 5. The 7 PM report
