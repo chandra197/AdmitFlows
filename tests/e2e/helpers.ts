@@ -45,6 +45,9 @@ export async function collegeSignIn(page: Page, loginId: string, password: strin
   await page.getByRole("button", { name: "Sign In" }).click();
 }
 
+/** Saves a picture of the whole page when SHOTS is set to a folder. */
 export const shot = async (page: Page, name: string) => {
-  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${name}.png`, fullPage: true, animations: "disabled" });
+  if (!process.env.SHOTS) return;
+  // A bar that sticks to the bottom of the window would cover fields in a full-page picture.
+  await page.screenshot({ path: `${process.env.SHOTS}/${name}.png`, fullPage: true, animations: "disabled", style: ".sticky{position:static!important}" });
 };

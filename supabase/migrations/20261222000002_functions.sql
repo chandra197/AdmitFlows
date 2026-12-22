@@ -402,13 +402,16 @@ begin
 end $$;
 
 create function update_lead(p_lead uuid, p jsonb) returns void language plpgsql set search_path = public as $$
-declare sid uuid;
+declare sid uuid; seen timestamptz;
 begin
+  select updated_at into seen from leads where id = p_lead and deleted_at is null for update;
+  if not found then raise exception 'Lead not found'; end if;
+  if seen <> (p->>'updated_at')::timestamptz then
+    raise exception 'Someone else changed this lead while you had it open. Reload the page to see their changes, then make yours again.'; end if;
   update leads set course_id = (p->>'course_id')::uuid, batch_id = (p->>'batch_id')::uuid, status_id = (p->>'status_id')::uuid,
     source = p->>'source', is_high_priority = (p->>'is_high_priority')::boolean, lost_reason = p->>'lost_reason',
     messages_paused_at = case when (p->>'messages_paused')::boolean then coalesce(messages_paused_at, now()) end
-  where id = p_lead and deleted_at is null returning student_id into sid;
-  if sid is null then raise exception 'Lead not found'; end if;
+  where id = p_lead returning student_id into sid;
   update students set full_name = p->>'full_name', student_phone = p->>'student_phone', parent_name = p->>'parent_name',
     parent_phone = p->>'parent_phone', address = p->>'address', city = p->>'city', tenth_board = p->>'tenth_board',
     school_name = p->>'school_name',

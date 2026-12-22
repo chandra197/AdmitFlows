@@ -22,7 +22,7 @@ test("onboard a college, then sign in as that college for the first time", async
   await page.getByLabel("College Name").fill(college);
   await page.getByRole("button", { name: "Save Draft & Exit" }).click();
   await page.waitForURL("**/admin");
-  await page.getByRole("link", { name: new RegExp(college) }).click();
+  await page.getByRole("link", { name: new RegExp(college) }).first().click();
   await page.getByLabel("College Code / Prefix").fill(code);
   await page.getByLabel("Official Phone Number").fill("98765 43210");
   await page.getByLabel("Official Email ID").fill(`${code}@college.example`);
@@ -82,7 +82,6 @@ test("onboard a college, then sign in as that college for the first time", async
   expect(pins.counselor).toMatch(/^\d{4}$/);
 
   // The college signs in for the first time and has to replace the password
-  await shot(page, "signin-0");
   await page.goto("/login");
   await shot(page, "signin-1-login");
   await collegeSignIn(page, `${code}@college.example`, "wrong-password");
