@@ -24,16 +24,18 @@ Run **Actions > Test and update** on the branch. This creates the tables.
 
 ## 3. Render (the website)
 
-1. **New > Blueprint**, choose the repository. It reads `render.yaml` and creates `admitflows-dev` (free) and `admitflows` (paid).
-2. It asks for these values for each website:
+1. **New > Blueprint**, choose the repository and the branch `main`. For Dev, keep the Blueprint path `render.yaml`. It creates `admitflows-dev`, which is free. For Prod, make a second Blueprint later with the path `render-prod.yaml`. It creates `admitflows`, which is paid.
+2. It asks for these values:
 
 | Name | Value |
 |---|---|
-| `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` | Project Settings > API Keys in the matching Supabase project |
-| `SITE_URL` | The website's address, such as `https://admitflows-dev.onrender.com` |
-| `JOBS_SECRET` | A long random text you make up. Different for Dev and Prod |
-| `RESEND_API_KEY`, `REPORT_FROM_EMAIL` | From step 5. Leave empty until then |
-| `SUPPORT_CONTACT` | What colleges see on the login page if they need help |
+| `SUPABASE_URL` | The Project URL in the matching Supabase project, such as `https://abcdefgh.supabase.co`. It is in the **Connect** window |
+| `SUPABASE_PUBLISHABLE_KEY` | Supabase > Project Settings > API Keys. Starts with `sb_publishable_` |
+| `SUPABASE_SECRET_KEY` | The same page. Starts with `sb_secret_`. Keep it private |
+| `SITE_URL` | The website's address: `https://admitflows-dev.onrender.com`. If Render gives it a slightly different address, correct this on the website's **Environment** page |
+| `JOBS_SECRET` | A long random text you make up, 40 or more letters and numbers. Keep it in your password manager. Different for Dev and Prod |
+
+Later, on the website's **Environment** page, you can add `RESEND_API_KEY` and `REPORT_FROM_EMAIL` (step 5), and `SUPPORT_CONTACT`, which colleges see on the login page if they need help.
 
 The free Dev website goes to sleep when nobody uses it, so its first page is slow.
 
@@ -51,7 +53,7 @@ select id, 'Your Name' from auth.users where email = 'you@example.com';
 
 ## 5. The 7 PM report
 
-1. Create a Resend account, add your domain, and create an API key. Put the key in `RESEND_API_KEY` on Render, and an address on that domain in `REPORT_FROM_EMAIL`, such as `AdmitFlows <reports@yourdomain.in>`. Until a domain is added, Resend only sends to your own address.
+1. Create a Resend account, add your domain, and create an API key. On the website's **Environment** page in Render, add `RESEND_API_KEY` with the key, and an address on that domain in `REPORT_FROM_EMAIL`, such as `AdmitFlows <reports@yourdomain.in>`. Until a domain is added, Resend only sends to your own address.
 2. Tell Supabase where the website is. In the **SQL Editor**, with the same `JOBS_SECRET` as on Render:
 
 ```sql

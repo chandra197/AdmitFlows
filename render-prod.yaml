@@ -1,0 +1,22 @@
+# The Prod website, for colleges. It follows the "main" branch and is paid.
+# When creating its Blueprint, set the Blueprint path to render-prod.yaml.
+# Render asks for each value marked "sync: false" when the Blueprint is created.
+# The email settings are added later on the website's Environment page. See docs/SETUP.md.
+services:
+  - type: web
+    name: admitflows
+    runtime: node
+    region: singapore
+    plan: 0.5c-512mb
+    branch: main
+    autoDeployTrigger: checksPass
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm run start
+    healthCheckPath: /api/health
+    envVars:
+      - { key: NODE_VERSION, value: 22.24.0 }
+      - { key: SUPABASE_URL, sync: false }
+      - { key: SUPABASE_PUBLISHABLE_KEY, sync: false }
+      - { key: SUPABASE_SECRET_KEY, sync: false }
+      - { key: SITE_URL, sync: false }
+      - { key: JOBS_SECRET, sync: false }

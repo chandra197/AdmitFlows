@@ -1,5 +1,6 @@
-# Two websites from one repository: "dev" to try changes, "main" for colleges.
+# The Dev website, for trying changes. It follows the "dev" branch and is free.
 # Render asks for each value marked "sync: false" when the Blueprint is created.
+# The email settings are added later on the website's Environment page. See docs/SETUP.md.
 services:
   - type: web
     name: admitflows-dev
@@ -11,24 +12,10 @@ services:
     buildCommand: npm ci --include=dev && npm run build
     startCommand: npm run start
     healthCheckPath: /api/health
-    envVars: &settings
+    envVars:
       - { key: NODE_VERSION, value: 22.24.0 }
       - { key: SUPABASE_URL, sync: false }
       - { key: SUPABASE_PUBLISHABLE_KEY, sync: false }
       - { key: SUPABASE_SECRET_KEY, sync: false }
       - { key: SITE_URL, sync: false }
       - { key: JOBS_SECRET, sync: false }
-      - { key: RESEND_API_KEY, sync: false }
-      - { key: REPORT_FROM_EMAIL, sync: false }
-      - { key: SUPPORT_CONTACT, sync: false }
-  - type: web
-    name: admitflows
-    runtime: node
-    region: singapore
-    plan: 0.5c-512mb
-    branch: main
-    autoDeployTrigger: checksPass
-    buildCommand: npm ci --include=dev && npm run build
-    startCommand: npm run start
-    healthCheckPath: /api/health
-    envVars: *settings
