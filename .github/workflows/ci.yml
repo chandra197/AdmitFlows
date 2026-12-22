@@ -51,7 +51,11 @@ jobs:
       - run: npm ci
       - name: Update the database
         env:
-          DB_URL: ${{ github.ref_name == 'main' && secrets.PROD_DB_URL || secrets.DEV_DB_URL }}
+          DEV_DB_URL: ${{ secrets.DEV_DB_URL }}
+          PROD_DB_URL: ${{ secrets.PROD_DB_URL }}
+        # Chosen in the script, so that "main" can never fall back to the Dev database.
         run: |
-          if [ -z "$DB_URL" ]; then echo "::warning::No database address is set for ${{ github.ref_name }} yet"; exit 0; fi
-          npx supabase db push --remote="$DB_URL" --yes
+          case "$GITHUB_REF_NAME" in main) name=PROD_DB_URL ;; dev) name=DEV_DB_URL ;; *) exit 1 ;; esac
+          url="${!name}"
+          if [ -z "$url" ]; then echo "::warning::$name is not set yet, so no database was updated"; exit 0; fi
+          npx supabase db push --remote="$url" --yes
