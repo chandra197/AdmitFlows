@@ -1,36 +1,57 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# AdmitFlows
 
-## Getting Started
+Admission CRM for junior colleges. One website, one database, many colleges, each seeing only its own data.
 
-First, run the development server:
+Built with Next.js, TypeScript, Tailwind and Supabase (Postgres, sign-in and file storage). To put it online, follow [docs/SETUP.md](docs/SETUP.md).
+
+## Where things are
+
+| Place | What it holds |
+|---|---|
+| `supabase/migrations/` | The database: tables, business rules, onboarding, access rules, scheduled jobs |
+| `src/app/admin/` | The AdmitFlows control panel: colleges and onboarding |
+| `src/app/(auth)/` | College login, new password, choose profile, PIN |
+| `src/app/(workspace)/` | What a college uses: dashboard, leads, follow-ups, reports, settings |
+| `src/app/api/jobs/daily-report/` | Sends the 7 PM email. Supabase calls it |
+| `src/app/c/` | Brochure and fee links that parents open |
+| `src/lib/`, `src/components/` | Shared code and shared parts of pages |
+| `tests/` | `unit` (small functions), `db` (rules and privacy), `e2e` (a real browser) |
+
+## How it works
+
+- **Sign-in.** Each college has one login. After it, a person opens their own profile with a PIN. The database ties that profile to that one device, so it always knows who did what.
+- **Privacy between colleges.** Every row has a `college_id`, and the database itself refuses rows of another college (row level security in `04_access.sql`). `tests/db/access.test.ts` checks every table. A new table fails that test until it is added there.
+- **Rules live in the database.** Lead numbers, the follow-up clock, lead history and who may do what are in `02_functions.sql`, so no page can skip them.
+- **Keys stay on the server.** The browser never talks to Supabase directly.
+- **Scheduled work** runs in Supabase Cron: missed follow-ups at 12:15 AM, messages due at 6:00 AM, report at 7:00 PM (retried at 7:10 and 7:20), India time.
+
+## Run it on a computer
+
+Needs Node 22 and Docker.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm ci
+npx supabase start            # prints the local address and keys
+cp .env.example .env.local    # fill in from "npx supabase status", SITE_URL=http://localhost:3000, any JOBS_SECRET
+npm run seed                  # a made-up college, prints its login and PINs
+npx tsx scripts/create-admin.ts you@example.com a-long-password "Your Name"
+npm run dev                   # http://localhost:3000, control panel at /admin
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Test it
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm run lint && npm run typecheck && npm test
+npm run test:db
+npm run build && npm run test:e2e
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+The browser test of the 7 PM email needs `RESEND_API_KEY=local-test` and `RESEND_API_URL=http://127.0.0.1:4010` in `.env.local`.
 
-## Learn More
+## Change the database
 
-To learn more about Next.js, take a look at the following resources:
+Never edit a migration that has already reached Dev or Prod. Add a new one with `npx supabase migration new what_it_does`, test it with `npx supabase db reset`, then run `npm run types`.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## From a change to the colleges
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Push to `dev`. The tests run, then the Dev database and website update. Try it there, then merge `dev` into `main`, and the same happens for Prod.

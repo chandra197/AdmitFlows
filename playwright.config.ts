@@ -6,6 +6,7 @@ export default defineConfig({
   expect: { timeout: 10_000 },
   workers: 2,
   reporter: "list",
+  webServer: process.env.BASE_URL ? undefined : { command: "npm run start", url: "http://localhost:3000/api/health", reuseExistingServer: true },
   use: {
     actionTimeout: 10_000,
     navigationTimeout: 20_000,

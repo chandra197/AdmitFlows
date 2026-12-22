@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
+import { Avatar } from "@/components/brand";
 import { Field } from "@/components/field";
 import { ImagePicker } from "@/components/file-picker";
 import { CopyButton, Dialog, Notice } from "@/components/forms";
@@ -12,7 +13,6 @@ import { useSave } from "../use-save";
 
 type Person = { id: string; name: string; role: string; emp_id: string; phone: string; email: string; photo_path: string | null; photoUrl: string | null; active: boolean; open: number };
 type Task = { kind: "edit"; person: Person | null } | { kind: "pin" | "off" | "on" | "move"; person: Person } | { kind: "show-pin"; name: string; pin: string } | { kind: "left"; name: string };
-const initials = (name: string) => name.split(/\s+/).filter((w) => !/^(dr|mr|mrs|ms)\.?$/i.test(w)).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
 
 export function StaffList({ staff, me }: { staff: Person[]; me: string }) {
   const [task, setTask] = useState<Task | null>(null);
@@ -28,7 +28,7 @@ export function StaffList({ staff, me }: { staff: Person[]; me: string }) {
       <ul className="card mt-5 divide-y divide-[#dedee2]">
         {staff.map((p) => (
           <li key={p.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3.5" data-staff={p.name}>
-            <Avatar name={p.name} src={p.photoUrl} faded={!p.active} />
+            <span className={p.active ? "" : "opacity-50"}><Avatar name={p.name} src={p.photoUrl} size={44} /></span>
             <div className="min-w-0 flex-1 basis-44">
               <p className="font-semibold">{p.name}{p.id === me && <span className="font-normal text-muted"> (you)</span>}</p>
               <p className="hint">{[roleLabel[p.role], p.phone, p.active ? `${p.open} open ${p.open === 1 ? "lead" : "leads"}` : "Switched off"].filter(Boolean).join(", ")}</p>
@@ -62,10 +62,6 @@ export function StaffList({ staff, me }: { staff: Person[]; me: string }) {
   );
 }
 
-function Avatar({ name, src, faded }: { name: string; src: string | null; faded?: boolean }) {
-  return src ? <img src={src} alt="" className={`size-11 shrink-0 rounded-full object-cover ${faded ? "opacity-50" : ""}`} /> : <span aria-hidden="true" className={`grid size-11 shrink-0 place-items-center rounded-full bg-tint font-semibold text-brand ${faded ? "opacity-50" : ""}`}>{initials(name)}</span>;
-}
-
 function Confirm({ text, people, peopleLabel, button, danger, action, onDone }: { text: string; people?: Person[]; peopleLabel?: string; button: string; danger?: boolean; action: (to?: string) => ReturnType<typeof resetPin>; onDone: (pin?: string | null) => void }) {
   const { result, busy, run } = useSave();
   const [to, setTo] = useState("");
@@ -93,7 +89,7 @@ function EditForm({ person, onDone }: { person: Person | null; onDone: (name: st
         <Field label="Phone (WhatsApp)" error={e.phone} hint="Parents see this number in messages">{(p) => <input {...p} type="tel" value={d.phone} onChange={(x) => set({ phone: x.target.value })} />}</Field>
         <Field label="Email (optional)" error={e.email}>{(p) => <input {...p} type="email" value={d.email} onChange={(x) => set({ email: x.target.value })} />}</Field>
       </div>
-      <div className="mt-4"><ImagePicker kind="photo" value={d.photo_path} upload={uploadFile} onChange={(photo_path) => set({ photo_path })} preview={(src) => <Avatar name={d.name || "?"} src={src ?? person?.photoUrl ?? null} />}>photo</ImagePicker></div>
+      <div className="mt-4"><ImagePicker kind="photo" value={d.photo_path} upload={uploadFile} onChange={(photo_path) => set({ photo_path })} preview={(src) => <Avatar name={d.name || "?"} src={src ?? person?.photoUrl ?? null} size={44} />}>photo</ImagePicker></div>
       {person && (person.role === "admin") !== (d.role === "admin") && <Notice className="mt-4">Admins use a 6-digit PIN and others use 4 digits, so {person.name} gets a new temporary PIN.</Notice>}
       {result.error && <ResultNotice result={result} />}
       <div className="mt-5 flex justify-end"><button className="btn btn-primary" disabled={busy}>{busy ? "Saving..." : person ? "Save" : "Add and get PIN"}</button></div>

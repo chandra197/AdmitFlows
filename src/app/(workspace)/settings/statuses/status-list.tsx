@@ -19,7 +19,7 @@ export function StatusList({ statuses }: { statuses: Status[] }) {
         {statuses.map((s) => {
           const place = open.findIndex((o) => o.id === s.id);
           return (
-            <li key={s.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+            <li key={s.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
               <span className="flex w-14 gap-1">{place >= 0 && <>
                 <button type="button" className="size-7 rounded border border-line disabled:opacity-30" disabled={busy || place === 0} aria-label={`Move ${s.name} up`} onClick={() => run(() => moveStatus(s.id, -1))}>↑</button>
                 <button type="button" className="size-7 rounded border border-line disabled:opacity-30" disabled={busy || place === open.length - 1} aria-label={`Move ${s.name} down`} onClick={() => run(() => moveStatus(s.id, 1))}>↓</button></>}</span>
@@ -29,7 +29,7 @@ export function StatusList({ statuses }: { statuses: Status[] }) {
                   <button className="btn btn-primary" disabled={busy}>Save</button><button type="button" className="btn" onClick={() => setEditing(null)}>Cancel</button>
                 </form>
               ) : <>
-                <span className={`min-w-0 flex-1 basis-40 ${s.is_active ? "" : "text-muted"}`}><b className="font-semibold">{s.name}</b>{!s.is_active && " (hidden)"}<span className="hint block">{kind[s.category]}</span></span>
+                <span className={`min-w-0 flex-1 basis-24 ${s.is_active ? "" : "text-muted"}`}><b className="font-semibold">{s.name}</b>{!s.is_active && " (hidden)"}<span className="hint block">{kind[s.category]}</span></span>
                 <button type="button" className="link" aria-label={`Rename ${s.name}`} onClick={() => setEditing({ id: s.id, name: s.name })}>Rename</button>
                 <button type="button" className="link" aria-label={`${s.is_active ? "Hide" : "Show"} ${s.name}`} disabled={busy} onClick={() => run(() => editStatus(s.id, { is_active: !s.is_active }))}>{s.is_active ? "Hide" : "Show"}</button></>}
             </li>

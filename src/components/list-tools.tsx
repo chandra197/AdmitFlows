@@ -4,15 +4,21 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Icon } from "./icons";
 
+/** The address we asked for but that isn't showing yet. Without it, two quick changes undo each other. */
+let asked: { path: string; search: string; at: number } | null = null;
+
 function useParamSetter() {
   const router = useRouter();
   const path = usePathname();
+  const shown = useSearchParams().toString();
   const [busy, start] = useTransition();
+  useEffect(() => { if (asked?.search === shown) asked = null; }, [shown]);
   const set = (name: string, value: string) => {
-    // Read the address at the last moment, so two quick changes don't undo each other.
-    const next = new URLSearchParams(window.location.search);
+    const waiting = asked && asked.path === path && Date.now() - asked.at < 5000;
+    const next = new URLSearchParams(waiting ? asked!.search : window.location.search);
     if (value) next.set(name, value); else next.delete(name);
     next.delete("page");
+    asked = { path, search: next.toString(), at: Date.now() };
     start(() => router.replace(`${path}?${next}`, { scroll: false }));
   };
   return { set, busy };

@@ -209,11 +209,25 @@ end $$;
 create trigger professors_bu before update on professors for each row execute function professors_guard();
 
 -- 4. Leads -----------------------------------------------------------------
-create function leads_before_insert() returns trigger language plpgsql security definer set search_path = public as $$
-declare cat text;
+-- During an import the counters are kept in the transaction and written back once at the end.
+-- Updating the college's row for every lead made large imports time out, because every update has to
+-- step over all the earlier ones. Returns null outside an import.
+create function bulk_number(p_kind text) returns int language plpgsql security definer set search_path = '' as $$
+declare n int := nullif(current_setting('admitflows.next_' || p_kind, true), '')::int;
 begin
-  update colleges set next_lead_seq = next_lead_seq + 1 where id = new.college_id
-    returning code_prefix || '-' || (next_lead_seq - 1), admission_year into new.lead_number, new.admission_year;
+  if n is not null then perform set_config('admitflows.next_' || p_kind, (n + 1)::text, true); end if;
+  return n;
+end $$;
+
+create function leads_before_insert() returns trigger language plpgsql security definer set search_path = public as $$
+declare cat text; n int := bulk_number('lead');
+begin
+  if n is null then
+    update colleges set next_lead_seq = next_lead_seq + 1 where id = new.college_id
+      returning code_prefix || '-' || (next_lead_seq - 1), admission_year into new.lead_number, new.admission_year;
+  else
+    select code_prefix || '-' || n, admission_year into new.lead_number, new.admission_year from colleges where id = new.college_id;
+  end if;
   -- An admin's Excel import may name the counselor who brought each lead. Everyone else enrolls as themselves.
   if auth.uid() is not null and not (new.import_id is not null and is_college_admin()) then
     new.enrolled_by := current_professor_id(); new.import_id := null; end if;
@@ -226,10 +240,13 @@ end $$;
 create trigger leads_bi before insert on leads for each row execute function leads_before_insert();
 
 create function follow_ups_before_write() returns trigger language plpgsql security definer set search_path = public as $$
+declare n int;
 begin
   if tg_op = 'INSERT' then
-    update colleges set next_follow_up_seq = next_follow_up_seq + 1 where id = new.college_id
-      returning 'FU' || lpad((next_follow_up_seq - 1)::text, 7, '0') into new.follow_up_number;
+    n := bulk_number('follow_up');
+    if n is null then
+      update colleges set next_follow_up_seq = next_follow_up_seq + 1 where id = new.college_id returning next_follow_up_seq - 1 into n; end if;
+    new.follow_up_number := 'FU' || lpad(n::text, 7, '0');
   end if;
   if new.status = 'completed' and auth.uid() is not null then new.completed_at := now(); end if;
   new.updated_at := now();
@@ -439,13 +456,17 @@ begin
     'next_due', (select due_on from follow_ups where lead_id = p_lead and status = 'pending'));
 end $$;
 
+-- Runs past the row rules for speed, so it checks for an admin itself. The table links include the
+-- college, so a row that names another college's course, status or person is refused.
 create function import_leads(p_file_name text, p_rows jsonb, p_errors jsonb) returns jsonb
-language plpgsql set search_path = public as $$
+language plpgsql security definer set search_path = public as $$
 declare cid uuid := require_admin(); me uuid := current_professor_id(); tid uuid; r jsonb; sid uuid; n int := 0;
 begin
-  if jsonb_array_length(p_rows) > 2000 then raise exception 'Import up to 2,000 rows at a time'; end if;
+  if jsonb_array_length(p_rows) > 1000 then raise exception 'Import up to 1,000 rows at a time'; end if;
   insert into data_transfers (college_id, direction, done_by, file_name, row_count, skipped_count, row_errors)
   values (cid, 'import', me, p_file_name, jsonb_array_length(p_rows), jsonb_array_length(p_errors), p_errors) returning id into tid;
+  perform set_config('admitflows.next_lead', next_lead_seq::text, true), set_config('admitflows.next_follow_up', next_follow_up_seq::text, true)
+    from colleges where id = cid for update;
   for r in select * from jsonb_array_elements(p_rows) loop
     insert into students (college_id, full_name, student_phone, parent_name, parent_phone, address, city, tenth_board, school_name)
     values (cid, r->>'full_name', r->>'student_phone', r->>'parent_name', r->>'parent_phone', r->>'address', r->>'city',
@@ -457,6 +478,9 @@ begin
       coalesce((r->>'is_high_priority')::boolean, false), r->>'first_note', r->>'lost_reason', 0, tid);
     n := n + 1;
   end loop;
+  update colleges set next_lead_seq = current_setting('admitflows.next_lead')::int,
+    next_follow_up_seq = current_setting('admitflows.next_follow_up')::int where id = cid;
+  perform set_config('admitflows.next_lead', '', true), set_config('admitflows.next_follow_up', '', true);
   return jsonb_build_object('imported', n);
 end $$;
 

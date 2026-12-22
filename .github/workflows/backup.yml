@@ -1,0 +1,41 @@
+# Every night at 1:30 AM in India: an encrypted copy of the colleges' data and files, kept for 30 days.
+# On Sunday's run it is also restored into a test database, to prove that it works.
+name: Nightly backup
+on:
+  schedule:
+    - cron: "0 20 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      BACKUP_PASSWORD: ${{ secrets.BACKUP_PASSWORD }}
+      HAS_PROD: ${{ secrets.PROD_DB_URL != '' }}
+    steps:
+      - if: env.HAS_PROD != 'true'
+        run: echo "::warning::Nothing is backed up yet, because PROD_DB_URL is not set"
+      - uses: actions/checkout@v6
+        with: { ref: main }
+      - uses: actions/setup-node@v6
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Back up
+        if: env.HAS_PROD == 'true'
+        env:
+          DB_URL: ${{ secrets.PROD_DB_URL }}
+          SUPABASE_URL: ${{ secrets.PROD_SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.PROD_SUPABASE_SECRET_KEY }}
+        run: scripts/backup.sh backup.tar.gz.gpg
+      - uses: actions/upload-artifact@v7
+        if: env.HAS_PROD == 'true'
+        with: { name: "backup-${{ github.run_id }}", path: backup.tar.gz.gpg, retention-days: 30, if-no-files-found: error }
+      - name: Restore it into a test database
+        if: env.HAS_PROD == 'true'
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "$(date -u +%u)" != "6" ]; then echo "Only on Saturday night"; exit 0; fi
+          npx supabase start -x studio,realtime,imgproxy,edge-runtime,logflare,vector,postgres-meta,mailpit
+          eval "$(npx supabase status -o env | grep -E '^(API_URL|SECRET_KEY|DB_URL)=')"
+          DB_URL="$DB_URL" SUPABASE_URL="$API_URL" SUPABASE_SECRET_KEY="$SECRET_KEY" scripts/restore.sh backup.tar.gz.gpg

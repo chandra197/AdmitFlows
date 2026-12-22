@@ -664,6 +664,9 @@ isOneToOne: false
 "build_daily_report":
 { Args: { "p_college": string,"p_date"?: string }; Returns: Json
                            },
+"bulk_number":
+{ Args: { "p_kind": string }; Returns: number
+                           },
 "call_website_job":
 { Args: { "p_job": string }; Returns: undefined
                            },

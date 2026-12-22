@@ -16,7 +16,7 @@ export function ImportForm({ days }: { days: number }) {
   const input = useRef<HTMLInputElement>(null);
   const form = (f: File, s: boolean) => { const d = new FormData(); d.set("file", f); d.set("skip", s ? "1" : "0"); return d; };
   const review = (f: File, s: boolean) => { setError(""); setDone(null); start(async () => { try { setCheck(await checkImport(form(f, s))); } catch { setError("The file could not be checked. Please try again."); } }); };
-  if (done) return <Notice kind="success">{done.imported} leads imported{done.skipped > 0 && `, ${done.skipped} rows skipped`}. <Link href="/leads?scope=team" className="font-semibold underline">See all leads</Link></Notice>;
+  if (done) return <Notice kind="success">{done.imported} {done.imported === 1 ? "lead" : "leads"} imported{done.skipped > 0 && `, ${done.skipped} ${done.skipped === 1 ? "row" : "rows"} skipped`}. <Link href="/leads?scope=team" className="font-semibold underline">See all leads</Link></Notice>;
   const problems = (title: string, list: { row: number; student: string; problem: string }[]) => list.length > 0 && (
     <details className="card mt-3 px-4 py-3" open={list.length <= 10}><summary className="font-semibold">{title}</summary><ul className="mt-2 space-y-1.5">{list.map((p) => <li key={p.row}><span className="text-muted">Row {p.row},</span> {p.student}: {p.problem}</li>)}</ul></details>
   );

@@ -1,0 +1,57 @@
+# Tests every change. When "dev" or "main" passes, its database is updated,
+# and Render then updates the matching website.
+name: Test and update
+on:
+  pull_request:
+  push:
+    branches: [dev, main]
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      RESEND_API_KEY: local-test
+      RESEND_API_URL: http://127.0.0.1:4010
+      SITE_URL: http://localhost:3000
+      JOBS_SECRET: only-for-tests
+      DO_NOT_TRACK: "1"
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm audit --omit=dev --audit-level=high
+      - run: npm run lint
+      - run: npx next typegen && npm run typecheck
+      - run: npm test
+      - name: Start a test database
+        run: |
+          npx supabase start -x studio,realtime,imgproxy,edge-runtime,logflare,vector,postgres-meta,mailpit
+          npx supabase status -o env | sed -n 's/^API_URL=/SUPABASE_URL=/p; s/^PUBLISHABLE_KEY=/SUPABASE_PUBLISHABLE_KEY=/p; s/^SECRET_KEY=/SUPABASE_SECRET_KEY=/p' | tr -d '"' >> "$GITHUB_ENV"
+      - run: npm run test:db
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with: { name: test-results, path: test-results, retention-days: 7 }
+  database:
+    needs: test
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Update the database
+        env:
+          DB_URL: ${{ github.ref_name == 'main' && secrets.PROD_DB_URL || secrets.DEV_DB_URL }}
+        run: |
+          if [ -z "$DB_URL" ]; then echo "::warning::No database address is set for ${{ github.ref_name }} yet"; exit 0; fi
+          npx supabase db push --remote="$DB_URL" --yes

@@ -1,12 +1,9 @@
 import { expect, type Page } from "@playwright/test";
-import { createClient } from "@supabase/supabase-js";
 import { randomInt, randomUUID } from "node:crypto";
+import { type College, letters, service } from "../support";
 
-try { process.loadEnvFile(".env.local"); } catch { /* CI sets these directly */ }
-if (!/127\.0\.0\.1|localhost/.test(process.env.SUPABASE_URL ?? "")) throw new Error("These tests create data. Run them against a local Supabase only.");
-export const service = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } });
+export { letters as newCode };
 
-export const newCode = () => Array.from({ length: 6 }, () => String.fromCharCode(65 + randomInt(26))).join("");
 export const newPhone = () => `90000${String(randomInt(100000)).padStart(5, "0")}`;
 
 export async function createPlatformAdmin() {
@@ -38,6 +35,12 @@ export async function openProfile(page: Page, name: string, pin: string) {
   await page.waitForURL("**/dashboard");
 }
 
+/** Signs in to the college and opens this person's profile, on the page's own device. */
+export async function enter(page: Page, college: College, person: string) {
+  await collegeSignIn(page, college.loginId, college.password);
+  await openProfile(page, college.people[person].name, college.people[person].pin);
+}
+
 export async function collegeSignIn(page: Page, loginId: string, password: string) {
   await page.goto("/login");
   await page.getByLabel("Login ID").fill(loginId);
@@ -49,5 +52,5 @@ export async function collegeSignIn(page: Page, loginId: string, password: strin
 export const shot = async (page: Page, name: string) => {
   if (!process.env.SHOTS) return;
   // A bar that sticks to the bottom of the window would cover fields in a full-page picture.
-  await page.screenshot({ path: `${process.env.SHOTS}/${name}.png`, fullPage: true, animations: "disabled", style: ".sticky{position:static!important}" });
+  await page.screenshot({ path: `${process.env.SHOTS}/${name}.png`, fullPage: true, animations: "disabled", style: ".sticky{position:static!important} nav.sticky{height:auto!important}" });
 };

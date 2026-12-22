@@ -47,7 +47,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
       <div className="card mt-3.5 overflow-hidden md:mt-5">
         <table className="w-full table-fixed text-[13.5px] md:text-sm">
           <thead><tr>{[["Counselor", "Counselor"], ["Total Leads", "Total"], ["Active Leads", "Active"], ["Converted to Admission", "Converted"]].map(([long, short], i) => (
-            <th key={long} scope="col" className={`px-3 pt-3.5 pb-3 text-[12.5px] font-semibold md:px-6 md:text-[13.5px] ${i ? "text-right" : "w-[38%] text-left"}`}><span className="hidden md:inline">{long}</span><span className="md:hidden">{short}</span></th>))}</tr></thead>
+            <th key={long} scope="col" className={`px-2.5 pt-3.5 pb-3 text-[12.5px] font-semibold md:px-6 md:text-[13.5px] ${i ? "text-right" : "w-[34%] text-left md:w-[38%]"}`}><span className="hidden md:inline">{long}</span><span className="md:hidden">{short}</span></th>))}</tr></thead>
           <tbody>
             {board.data.map((r, i) => <tr key={`${r.name}-${i}`}><th scope="row" className="truncate border-t border-[#dedee2] px-3 py-3 text-left font-semibold md:px-6">{r.name}</th>{[r.total, r.active, r.converted].map((n, j) => <td key={j} className="border-t border-[#dedee2] px-3 py-3 text-right tabular-nums md:px-6">{n}</td>)}</tr>)}
             {board.data.length === 0 && <tr><td colSpan={4} className="border-t border-[#dedee2] px-6 py-6 text-center text-muted">Counselors appear here once they are added in Settings.</td></tr>}

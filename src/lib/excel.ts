@@ -6,7 +6,7 @@ import { normalizePhone } from "./phone";
 const HEADERS = ["Student Name", "Parent Name", "Parent Phone", "Student Phone", "Group", "Batch", "Source", "Status", "Lost Reason", "Counselor", "High Priority", "10th Board", "School Name", "Address", "City", "Notes"] as const;
 type Header = (typeof HEADERS)[number];
 const REQUIRED: Header[] = ["Student Name", "Parent Name", "Parent Phone", "Group"];
-export const MAX_ROWS = 2000;
+export const MAX_ROWS = 1000;
 
 export type ImportRow = {
   full_name: string; parent_name: string; parent_phone: string; student_phone: string | null; course_id: string; batch_id: string | null; source: string; status_id: string;
