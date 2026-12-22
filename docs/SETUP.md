@@ -8,11 +8,11 @@ Do the whole list once for **Dev** (branch `dev`), then again for **Prod** (bran
 2. **Authentication > Sign In / Providers**: keep Email on, and turn **off** "Allow new users to sign up". Colleges are created from the control panel only.
 3. **Authentication > Sessions**: leave "Single session per user" **off**, because staff share the college login on several devices.
 4. **Authentication > Rate Limits**: raise "sign-ups and sign-ins" to 300. All colleges reach Supabase through one website address, so they share this limit.
-5. **Connect > Session pooler**: copy the connection string and put the database password in it. This is the `DB_URL` below.
+5. **Connect > Session pooler**: copy the connection string and replace `[YOUR-PASSWORD]` with the database password. If the password has symbols such as `@`, `#` or `/`, the string won't work as it is, so choose a password with only letters and numbers. This is the `DB_URL` below.
 
 ## 2. GitHub (code, tests and backups)
 
-In the repository, **Settings > Secrets and variables > Actions**, add:
+In the repository, open **Settings > Secrets and variables > Actions**. Stay on the **Secrets** tab, not Variables, and press **New repository secret** for each of these. For Dev, only `DEV_DB_URL` is needed. Add the others when you set up Prod.
 
 | Name | Value |
 |---|---|
