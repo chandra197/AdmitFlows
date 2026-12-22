@@ -67,6 +67,6 @@ describe("uploads", () => {
 
 describe("7 PM report", () => {
   const r: DailyReport = { date: "2027-04-14", college: "A & B <College>", new_leads: 3, admitted: 1, lost: 0, completed: 4, pending: 2, overdue: 1, season_leads: 120, season_admitted: 30, target: 300, sources: [{ name: "Walk-in", count: 3 }], staff: [{ name: "<img src=x>", new_leads: 3, completed: 4, overdue: 1 }] };
-  it("shows names as text", () => { const html = reportHtml(r); expect(html).not.toContain("<img"); expect(html).not.toContain("<College>"); expect(html).toContain("30 admitted of a target of 300"); });
+  it("shows names as text", () => { const html = reportHtml(r); expect(html).not.toContain("<img"); expect(html).not.toContain("<College>"); expect(html).not.toMatch(/<script|javascript:|\son\w+=/i); expect(html).toContain("30 admitted of a target of 300"); });
   it("has a plain version", () => expect(reportText(r)).toContain("New leads: 3"));
 });

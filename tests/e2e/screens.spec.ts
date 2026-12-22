@@ -10,7 +10,10 @@ const pages = [["dashboard", "/dashboard"], ["follow-ups", "/dashboard/follow-up
 async function visit(page: Page, c: College, prefix: string) {
   const problems: string[] = [];
   page.on("pageerror", (e) => problems.push(e.message));
-  page.on("console", (m) => { if (m.type() === "error") problems.push(m.text()); });
+  // The 7 PM report preview may not run scripts. The report has none (see helpers.test.ts), but some
+  // versions of Playwright try to add their own, and the browser reports that it blocked them.
+  const blockedInPreview = /^Blocked script execution in 'about:srcdoc'/;
+  page.on("console", (m) => { if (m.type() === "error" && !blockedInPreview.test(m.text())) problems.push(m.text()); });
   await enter(page, c, "Anil");
   const look = async (name: string) => {
     await expect(page.locator("main h1, main h2").first()).toBeVisible();
