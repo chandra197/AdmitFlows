@@ -13,7 +13,7 @@ export function LoginForm() {
       <input id="login_id" name="login_id" className="input min-h-[46px]!" autoComplete="username" autoCapitalize="none" required value={loginId} onChange={(e) => setLoginId(e.target.value)} />
       <label className="label mt-5 font-semibold" htmlFor="password">Password</label>
       <PasswordInput id="password" name="password" className="min-h-[46px]!" autoComplete="current-password" required />
-      <div className="mt-4 flex items-center justify-between gap-3">
+      <div className="mt-4 flex items-center justify-between gap-2 max-[380px]:text-[13.5px] whitespace-nowrap">
         <label className="flex items-center gap-2"><input type="checkbox" name="keep" defaultChecked className="check accent-navy" />Keep this device signed in</label>
         <DialogButton label="Forgot password?" title="Forgot password?" className="font-semibold text-navy-2 hover:underline">
           <p className="leading-relaxed">Contact AdmitFlows support. After checking who you are, we give your college a new password, and you choose your own at the next sign-in.</p>
