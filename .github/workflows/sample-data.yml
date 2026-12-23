@@ -1,0 +1,23 @@
+# Started by hand. Adds made-up counselors and leads to one college on the Dev website.
+# It only knows the Dev database. Leave the code empty to list the colleges and change nothing.
+name: Add sample data to Dev
+on:
+  workflow_dispatch:
+    inputs:
+      college:
+        description: College code, such as SRI. Empty lists the colleges.
+        required: false
+permissions:
+  contents: read
+jobs:
+  add:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - env:
+          DEV_DB_URL: ${{ secrets.DEV_DB_URL }}
+          COLLEGE: ${{ inputs.college }}
+        run: |
+          if [ -z "$COLLEGE" ]; then file=list; else file=add; fi
+          psql "$DEV_DB_URL" -v ON_ERROR_STOP=1 -v code="$COLLEGE" --single-transaction -f "scripts/sample-data/$file.sql"
