@@ -80,6 +80,8 @@ test("onboard a college, then sign in as that college for the first time", async
   const pins = { admin: await page.locator('[data-pin="Anil Varma"]').innerText(), counselor: await page.locator('[data-pin="Kavitha Rao"]').innerText() };
   expect(pins.admin).toMatch(/^\d{6}$/);
   expect(pins.counselor).toMatch(/^\d{4}$/);
+  // The primary contact was not typed in as staff, and still gets a profile
+  await expect(page.locator('[data-pin="Dr. Raghava Rao"]')).toHaveText(/^\d{6}$/);
 
   // The college signs in for the first time and has to replace the password
   await page.goto("/login");

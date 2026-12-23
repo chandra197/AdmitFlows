@@ -23,7 +23,7 @@ export function StepStaff({ collegeId, initial }: { collegeId: string; initial: 
   }
   return (
     <>
-      <StepHeading title="Agent / Staff Registration">Optional step. Add the admission team members or skip for later. Everyone gets a temporary PIN when you activate the college.</StepHeading>
+      <StepHeading title="Agent / Staff Registration">Optional step. Add the admission team members or skip for later. The primary contact from step 1 always gets an admin profile, so you don&apos;t need to add them here. Everyone gets a temporary PIN when you activate the college.</StepHeading>
       <div className="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-3">
         {staff.map((p, i) => (
           <fieldset key={p.key} className="rounded-lg border border-[#dfe3ea] p-3.5">

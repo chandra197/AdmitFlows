@@ -12,7 +12,7 @@ export type Session = {
     login_id: string; admission_year: number; follow_up_interval_days: number;
   };
   branding: { display_name: string; tagline: string | null; theme: Theme; logo_path: string | null };
-  profile: { id: string; name: string; role: Role; photo_path: string | null } | null;
+  profile: { id: string; name: string; role: Role; photo_path: string | null; is_primary_contact: boolean } | null;
 };
 
 /** The college signed in on this device, its branding, and the staff profile that is open. */

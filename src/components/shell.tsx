@@ -16,7 +16,7 @@ const menu: { href: string; label: string; icon: IconName }[] = [
   { href: "/settings", label: "Settings", icon: "settings" },
 ];
 
-type Props = { theme: string; college: string; tagline: string | null; logo: string | null; profile: { name: string; role: string; photo: string | null }; children: React.ReactNode };
+type Props = { theme: string; college: string; tagline: string | null; logo: string | null; profile: { name: string; role: string; managesStaff: boolean; photo: string | null }; children: React.ReactNode };
 
 export function Shell({ theme, college, tagline, logo, profile, children }: Props) {
   const path = usePathname();
@@ -68,6 +68,7 @@ function ProfileMenu({ profile }: { profile: Props["profile"] }) {
         <div className="absolute top-12 right-0 w-[270px] rounded-[10px] border border-line bg-white p-2 text-[15px] text-ink shadow-xl">
           <div className="mb-1.5 flex items-center gap-3 border-b border-[#e2e2e6] px-3 pt-1.5 pb-3.5"><Avatar name={profile.name} src={profile.photo} size={42} /><span className="min-w-0"><span className="block truncate font-medium">{profile.name}</span><span className="block text-[13px] text-muted">{roleLabel[profile.role]}</span></span></div>
           <form action={switchProfile}><button className={item}><Icon name="switch" />Switch Profile</button></form>
+          {profile.managesStaff && <Link href="/settings/staff" className={item} onClick={() => setOpen(false)}><Icon name="enroll" />Add or Manage Staff</Link>}
           <Link href="/settings/pin" className={item} onClick={() => setOpen(false)}><Icon name="key" />Change PIN</Link>
           <form action={signOut}><button className={item}><Icon name="signout" />Sign out of college</button></form>
         </div>

@@ -46,7 +46,7 @@ export default async function LeadPage({ params, searchParams }: PageProps<"/lea
       contact={<><CallButton phone={list.parent_phone!} className="btn h-11 flex-1 md:h-auto md:flex-none" /><WhatsAppButton phone={list.parent_phone!} className="btn h-11 flex-1 md:h-auto md:flex-none" /><a href="#follow-ups" className="btn btn-primary h-11 flex-1 md:hidden">Follow Up</a></>}
       banner={<>
         {one((await searchParams).saved) && <Notice kind="success" className="mb-4">{list.lead_number} is saved. The first follow-up is on {formatDate(list.next_follow_up)}. <Link href="/leads/new" className="font-semibold underline">Enroll another lead</Link></Notice>}
-        {messages.map((m) => <section key={m.id} className="card mb-4 p-4" aria-label="WhatsApp message to send"><h2 className="mb-2.5 font-semibold">WhatsApp message ready: {m.name}</h2><SendMessage id={m.id} phone={m.phone} text={m.text} /></section>)}
+        {messages.map((m) => <section key={m.id} className="card mb-4 p-4" aria-label="WhatsApp message to send"><h2 className="mb-2.5 font-semibold">WhatsApp message ready: {m.name}</h2><SendMessage id={m.id} phone={m.phone} parent={m.lead.parent} text={m.text} files={m.files} /></section>)}
       </>}>
       <section id="follow-ups" className="scroll-mt-20 border-t border-[#d9d9de] px-4 py-6 md:px-8">
         <div className="max-w-6xl">

@@ -415,14 +415,14 @@ isOneToOne: false
                   ]
                 },"message_templates": {
                   Row: {
-                    "body": string,"college_id": string,"created_at": string,"id": string,"is_active": boolean,"language": string,"name": string,"purpose": string
+                    "attach_brochure": boolean,"attach_fees": boolean,"body": string,"college_id": string,"created_at": string,"id": string,"is_active": boolean,"language": string,"name": string,"purpose": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "body": string,"college_id": string,"created_at"?: string,"id"?: string,"is_active"?: boolean,"language"?: string,"name": string,"purpose": string
+                    "attach_brochure"?: boolean,"attach_fees"?: boolean,"body": string,"college_id": string,"created_at"?: string,"id"?: string,"is_active"?: boolean,"language"?: string,"name": string,"purpose": string
                   }
                   Update: {
-                    "body"?: string,"college_id"?: string,"created_at"?: string,"id"?: string,"is_active"?: boolean,"language"?: string,"name"?: string,"purpose"?: string
+                    "attach_brochure"?: boolean,"attach_fees"?: boolean,"body"?: string,"college_id"?: string,"created_at"?: string,"id"?: string,"is_active"?: boolean,"language"?: string,"name"?: string,"purpose"?: string
                   }
                   Relationships: [
                     {
@@ -537,14 +537,14 @@ isOneToOne: false
                   ]
                 },"professors": {
                   Row: {
-                    "college_id": string,"created_at": string,"email": string | null,"emp_id": string | null,"id": string,"is_active": boolean,"name": string,"phone": string | null,"photo_path": string | null,"role": string
+                    "college_id": string,"created_at": string,"email": string | null,"emp_id": string | null,"id": string,"is_active": boolean,"is_primary_contact": boolean,"name": string,"phone": string | null,"photo_path": string | null,"role": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "college_id": string,"created_at"?: string,"email"?: string | null,"emp_id"?: string | null,"id"?: string,"is_active"?: boolean,"name": string,"phone"?: string | null,"photo_path"?: string | null,"role": string
+                    "college_id": string,"created_at"?: string,"email"?: string | null,"emp_id"?: string | null,"id"?: string,"is_active"?: boolean,"is_primary_contact"?: boolean,"name": string,"phone"?: string | null,"photo_path"?: string | null,"role": string
                   }
                   Update: {
-                    "college_id"?: string,"created_at"?: string,"email"?: string | null,"emp_id"?: string | null,"id"?: string,"is_active"?: boolean,"name"?: string,"phone"?: string | null,"photo_path"?: string | null,"role"?: string
+                    "college_id"?: string,"created_at"?: string,"email"?: string | null,"emp_id"?: string | null,"id"?: string,"is_active"?: boolean,"is_primary_contact"?: boolean,"name"?: string,"phone"?: string | null,"photo_path"?: string | null,"role"?: string
                   }
                   Relationships: [
                     {
@@ -740,6 +740,9 @@ isOneToOne: false
 "platform_end_sessions":
 { Args: { "p_college": string }; Returns: undefined
                            },
+"platform_make_primary_contact":
+{ Args: { "p_professor": string }; Returns: undefined
+                           },
 "platform_reset_admin_pin":
 { Args: { "p_professor": string }; Returns: string
                            },
@@ -747,6 +750,9 @@ isOneToOne: false
 { Args: { "p_from"?: string,"p_to"?: string }; Returns: Json
                            },
 "require_admin":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
+"require_primary_contact":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
 "reset_pin":
@@ -766,6 +772,9 @@ isOneToOne: false
                            },
 "set_own_pin":
 { Args: { "p_new_pin": string,"p_old_pin": string,"p_professor": string }; Returns: Json
+                           },
+"set_primary_contact":
+{ Args: { "p_id": string,"p_on": boolean }; Returns: undefined
                            },
 "set_staff_active":
 { Args: { "p_active": boolean,"p_id": string,"p_move_to"?: string }; Returns: Json

@@ -1,5 +1,5 @@
 "use server";
-import { revalidatePath } from "next/cache";
+import { refresh, revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { type FormState, plainError } from "@/lib/action-state";
 import { type FieldErrors, fieldErrors, missingForContinue, step1, step2, step3, step4 } from "@/lib/onboarding";
@@ -106,6 +106,14 @@ export async function resetAdminPin(professorId: string): Promise<{ pin?: string
   await requirePlatformAdmin();
   const { data, error } = await serviceDb().rpc("platform_reset_admin_pin", { p_professor: professorId });
   return error ? { error: plainError(error) } : { pin: data };
+}
+
+export async function makePrimaryContact(professorId: string): Promise<{ error?: string }> {
+  await requirePlatformAdmin();
+  const { error } = await serviceDb().rpc("platform_make_primary_contact", { p_professor: professorId });
+  if (error) return { error: plainError(error) };
+  refresh();
+  return {};
 }
 
 export async function deleteDraft(collegeId: string) {

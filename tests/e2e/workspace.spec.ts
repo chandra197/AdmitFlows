@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import ExcelJS from "exceljs";
 import { type College, createCollege, service, sql } from "../support";
-import { collegeSignIn, enter, enterPin, firstPin } from "./helpers";
+import { collegeSignIn, enter, enterPin, firstPin, shot } from "./helpers";
 
 test.use({ viewport: { width: 1360, height: 850 } });
 const dialog = (page: Page) => page.getByRole("dialog");
@@ -148,12 +148,65 @@ test("an admin imports from Excel and exports what is on screen", async ({ page 
   expect((await service.from("data_transfers").select("direction").eq("college_id", c.id).order("created_at")).data).toEqual([{ direction: "import" }, { direction: "export" }]);
 });
 
+const PDF = Buffer.from("%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF");
+/** Puts a brochure and a fee structure in place, as the settings page does. */
+async function addPdfs(c: College) {
+  const paths = { brochure_path: `${c.id}/brochure-test.pdf`, fee_structure_path: `${c.id}/fees-test.pdf` };
+  for (const path of Object.values(paths)) { const { error } = await service.storage.from("college-files").upload(path, PDF, { contentType: "application/pdf" }); if (error) throw error; }
+  await service.from("branding_properties").update(paths).eq("college_id", c.id);
+}
+
+test("the PDFs go with the message as files, on a phone and on a computer", async ({ page, browser }) => {
+  const c = await createCollege();
+  await addPdfs(c);
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, baseURL: process.env.BASE_URL ?? "http://localhost:3000" });
+  await context.route(/wa\.me|whatsapp\.com/, (r) => r.fulfill({ body: "WhatsApp" }));
+  // Stands in for the phone's share sheet, which a test browser doesn't have. The first tap comes too late, as after a slow download.
+  await context.addInitScript(() => {
+    const seen: { name: string; type: string; size: number }[][] = [];
+    Object.assign(window, { seen });
+    Object.defineProperty(navigator, "canShare", { value: () => true });
+    let first = true;
+    Object.defineProperty(navigator, "share", { value: async ({ files }: { files: File[] }) => { if (first) { first = false; throw new DOMException("late", "NotAllowedError"); } seen.push(files.map((f) => ({ name: f.name, type: f.type, size: f.size }))); } });
+  });
+  const phone = await context.newPage();
+  await enter(phone, c, "Bala");
+  await enrollOnPage(phone, "Ravi Teja", "90000 12346");
+  const link = phone.getByRole("link", { name: "Send message" });
+  expect(new URL((await link.getAttribute("href"))!).searchParams.get("text")).not.toMatch(/http|Brochure:|[{}]/);
+  await shot(phone, "send-pdfs-phone");
+  const [popup] = await Promise.all([context.waitForEvent("page"), link.click()]);
+  await popup.close();
+  await phone.getByRole("button", { name: "Send PDFs" }).click();
+  await expect(phone.getByText("Tap Send PDFs again")).toBeVisible();
+  await phone.getByRole("button", { name: "Send PDFs" }).click();
+  await expect.poll(() => phone.evaluate(() => (window as unknown as { seen: unknown }).seen)).toEqual([[{ name: `${c.name} Brochure.pdf`, type: "application/pdf", size: PDF.length }, { name: `${c.name} Fee structure.pdf`, type: "application/pdf", size: PDF.length }]]);
+
+  // The same message on a computer, where the PDFs are downloaded
+  await enter(page, c, "Bala");
+  await page.goto(phone.url());
+  await shot(page, "send-pdfs-computer");
+  const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Brochure PDF" }).click()]);
+  expect(file.suggestedFilename()).toBe(`${c.name} Brochure.pdf`);
+
+  await phone.getByRole("button", { name: "Yes, sent" }).click();
+  await expect.poll(async () => (await service.from("messages").select("status, body").eq("college_id", c.id)).data).toEqual([{ status: "sent", body: expect.stringContaining("PDFs: Brochure, Fee structure") }]);
+  await context.close();
+});
+
 test("an admin manages staff, PINs and the college password", async ({ page, browser }) => {
   const c = await createCollege();
   await enter(page, c, "Bala");
   await enrollOnPage(page, "Ravi Teja", "9000055555");
+  await page.getByRole("button", { name: /Profile menu/ }).click();
+  await expect(page.getByRole("link", { name: "Change PIN" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Add or Manage Staff" })).toHaveCount(0);
+  await page.keyboard.press("Escape");
   await switchTo(page, c, "Asha");
-  await page.goto("/settings");
+  await page.getByRole("button", { name: /Profile menu/ }).click();
+  await shot(page, "profile-menu");
+  await page.getByRole("link", { name: "Add or Manage Staff" }).click();
+  await page.waitForURL("**/settings/staff");
   const row = (name: string) => page.locator(`[data-staff="${name}"]`);
   await page.getByRole("button", { name: "Add Staff Member" }).click();
   await dialog(page).getByRole("button", { name: "Add and get PIN" }).click();

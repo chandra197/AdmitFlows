@@ -8,7 +8,7 @@ import { displayPhone } from "@/lib/phone";
 import { requirePlatformAdmin } from "@/lib/session";
 import { serviceDb } from "@/lib/supabase";
 import { setCollegeStatus } from "../../actions";
-import { ResetPassword, ResetPin } from "./reset-tools";
+import { MakePrimary, ResetPassword, ResetPin } from "./reset-tools";
 
 export const metadata: Metadata = { title: "College" };
 
@@ -21,7 +21,7 @@ export default async function CollegePage({ params }: PageProps<"/admin/colleges
     service.from("colleges").select("*").eq("id", id).neq("status", "draft").maybeSingle(),
     service.from("platform_college_list").select("*").eq("id", id).maybeSingle(),
     service.from("college_contacts").select("*").eq("college_id", id).order("created_at"),
-    service.from("professors").select("id, name, role, is_active").eq("college_id", id).order("role").order("name"),
+    service.from("professors").select("id, name, role, is_active, is_primary_contact").eq("college_id", id).order("role").order("name"),
     service.from("daily_reports").select("*").eq("college_id", id).order("report_date", { ascending: false }).limit(7),
   ]);
   if (!college) notFound();
@@ -52,8 +52,8 @@ export default async function CollegePage({ params }: PageProps<"/admin/colleges
         </section>
         <section className="card mt-4 p-5">
           <h2 className="text-base font-semibold">Admins</h2>
-          <p className="hint mt-1">Reset a PIN here only when the college has no other admin who can do it.</p>
-          <ul className="mt-3 space-y-2">{(staff ?? []).filter((s) => s.role === "admin" && s.is_active).map((s) => <li key={s.id} className="flex items-center justify-between gap-3">{s.name}<ResetPin id={s.id} name={s.name} /></li>)}</ul>
+          <p className="hint mt-1">Reset a PIN here only when the college has no other admin who can do it. The primary contact is the one who adds and removes staff.</p>
+          <ul className="mt-3 space-y-2">{(staff ?? []).filter((s) => s.role === "admin" && s.is_active).map((s) => <li key={s.id} className="flex flex-wrap items-center justify-between gap-3"><span>{s.name}{s.is_primary_contact && <span className="hint"> · Primary contact</span>}</span><span className="flex flex-wrap items-center gap-2">{!s.is_primary_contact && <MakePrimary id={s.id} name={s.name} />}<ResetPin id={s.id} name={s.name} /></span></li>)}</ul>
         </section>
         <section className="card mt-4 p-5">
           <h2 className="text-base font-semibold">7 PM reports</h2>

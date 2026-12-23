@@ -2,7 +2,7 @@
 import { useState, useTransition } from "react";
 import { CopyButton, DialogButton, Notice } from "@/components/forms";
 import { generatePassword } from "@/lib/onboarding";
-import { resetAdminPin, resetCollegePassword } from "../../actions";
+import { makePrimaryContact, resetAdminPin, resetCollegePassword } from "../../actions";
 
 export function ResetPassword({ collegeId, loginId }: { collegeId: string; loginId: string }) {
   const [password, setPassword] = useState("");
@@ -29,6 +29,13 @@ export function ResetPassword({ collegeId, loginId }: { collegeId: string; login
       )}
     </DialogButton>
   );
+}
+
+/** For when a college's primary contact has left and nobody there can add staff. */
+export function MakePrimary({ id, name }: { id: string; name: string }) {
+  const [error, setError] = useState("");
+  const [busy, start] = useTransition();
+  return <>{error && <span className="text-danger">{error}</span>}<button className="btn" disabled={busy} aria-label={`Make ${name} a primary contact`} onClick={() => start(async () => { const r = await makePrimaryContact(id); setError(r.error ?? ""); })}>Make primary contact</button></>;
 }
 
 export function ResetPin({ id, name }: { id: string; name: string }) {

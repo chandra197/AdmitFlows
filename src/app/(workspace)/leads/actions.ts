@@ -103,7 +103,7 @@ export async function finishMessage(id: string, result: "sent" | "skipped"): Pro
   if (!uuid.safeParse(id).success) return invalid;
   const supabase = await db();
   const message = result === "sent" ? await messageFor(id) : null;
-  const change = message ? { status: "sent", sent_by: profile.id, sent_at: new Date().toISOString(), phone: message.phone, body: message.text } : { status: "skipped" };
+  const change = message ? { status: "sent", sent_by: profile.id, sent_at: new Date().toISOString(), phone: message.phone, body: [message.text, message.files.length && `PDFs: ${message.files.map((f) => f.label).join(", ")}`].filter(Boolean).join("\n\n") } : { status: "skipped" };
   if (result === "sent" && !message) return { error: "This message was already handled." };
   const { data, error } = await supabase.from("messages").update(change).eq("id", id).eq("status", "due").select("id");
   if (error) return { error: plainError(error) };

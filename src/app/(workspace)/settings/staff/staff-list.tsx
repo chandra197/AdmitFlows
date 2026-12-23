@@ -7,23 +7,24 @@ import { ImagePicker } from "@/components/file-picker";
 import { CopyButton, Dialog, Notice } from "@/components/forms";
 import { Icon } from "@/components/icons";
 import { roleLabel } from "@/lib/format";
-import { moveLeads, resetPin, saveStaff, setStaffActive, uploadFile } from "../actions";
+import { moveLeads, resetPin, saveStaff, setPrimaryContact, setStaffActive, uploadFile } from "../actions";
 import { ResultNotice } from "../result";
 import { useSave } from "../use-save";
 
-type Person = { id: string; name: string; role: string; emp_id: string; phone: string; email: string; photo_path: string | null; photoUrl: string | null; active: boolean; open: number };
-type Task = { kind: "edit"; person: Person | null } | { kind: "pin" | "off" | "on" | "move"; person: Person } | { kind: "show-pin"; name: string; pin: string } | { kind: "left"; name: string };
+type Person = { id: string; name: string; role: string; primary: boolean; emp_id: string; phone: string; email: string; photo_path: string | null; photoUrl: string | null; active: boolean; open: number };
+type Task = { kind: "edit"; person: Person | null } | { kind: "pin" | "off" | "on" | "move" | "primary"; person: Person } | { kind: "show-pin"; name: string; pin: string } | { kind: "left"; name: string };
 
-export function StaffList({ staff, me }: { staff: Person[]; me: string }) {
+export function StaffList({ staff, me, manages }: { staff: Person[]; me: string; manages: boolean }) {
   const [task, setTask] = useState<Task | null>(null);
   const close = () => setTask(null);
   const done = (name: string) => (pin?: string | null) => setTask(pin ? { kind: "show-pin", name, pin } : null);
   const others = (p: Person) => staff.filter((s) => s.active && s.id !== p.id);
+  const primaries = staff.filter((s) => s.primary);
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="max-w-xl text-muted">Everyone signs in with the college login, then opens their own profile with a PIN.</p>
-        <button type="button" className="btn btn-primary" onClick={() => setTask({ kind: "edit", person: null })}><Icon name="plus" size={17} />Add Staff Member</button>
+        <p className="max-w-xl text-muted">Everyone signs in with the college login, then opens their own profile with a PIN.{!manages && ` To add or change staff, ask ${primaries.map((p) => p.name).join(" or ")}.`}</p>
+        {manages && <button type="button" className="btn btn-primary" onClick={() => setTask({ kind: "edit", person: null })}><Icon name="plus" size={17} />Add Staff Member</button>}
       </div>
       <ul className="card mt-5 divide-y divide-[#dedee2]">
         {staff.map((p) => (
@@ -31,21 +32,23 @@ export function StaffList({ staff, me }: { staff: Person[]; me: string }) {
             <span className={p.active ? "" : "opacity-50"}><Avatar name={p.name} src={p.photoUrl} size={44} /></span>
             <div className="min-w-0 flex-1 basis-44">
               <p className="font-semibold">{p.name}{p.id === me && <span className="font-normal text-muted"> (you)</span>}</p>
-              <p className="hint">{[roleLabel[p.role], p.phone, p.active ? `${p.open} open ${p.open === 1 ? "lead" : "leads"}` : "Switched off"].filter(Boolean).join(", ")}</p>
+              <p className="hint">{[roleLabel[p.role], p.primary && "Primary contact", p.phone, p.active ? `${p.open} open ${p.open === 1 ? "lead" : "leads"}` : "Switched off"].filter(Boolean).join(", ")}</p>
             </div>
             <div className="flex flex-wrap gap-x-4 gap-y-1">
               {p.active ? <>
-                <button type="button" className="link" onClick={() => setTask({ kind: "edit", person: p })}>Edit</button>
-                {p.id !== me && <button type="button" className="link" onClick={() => setTask({ kind: "pin", person: p })}>Reset PIN</button>}
+                {manages && <button type="button" className="link" onClick={() => setTask({ kind: "edit", person: p })}>Edit</button>}
+                {p.id !== me && (manages || !p.primary) && <button type="button" className="link" onClick={() => setTask({ kind: "pin", person: p })}>Reset PIN</button>}
                 {p.open > 0 && others(p).length > 0 && <button type="button" className="link" onClick={() => setTask({ kind: "move", person: p })}>Move leads</button>}
-                {p.id !== me && <button type="button" className="font-semibold text-danger hover:underline" onClick={() => setTask({ kind: "off", person: p })}>Switch off</button>}
-              </> : <button type="button" className="link" onClick={() => setTask({ kind: "on", person: p })}>Switch on</button>}
+                {manages && p.role === "admin" && p.id !== me && <button type="button" className="link" onClick={() => setTask({ kind: "primary", person: p })}>{p.primary ? "Remove as primary contact" : "Make primary contact"}</button>}
+                {manages && p.id !== me && <button type="button" className="font-semibold text-danger hover:underline" onClick={() => setTask({ kind: "off", person: p })}>Switch off</button>}
+              </> : manages && <button type="button" className="link" onClick={() => setTask({ kind: "on", person: p })}>Switch on</button>}
             </div>
           </li>
         ))}
       </ul>
       {task?.kind === "edit" && <Dialog title={task.person ? `Edit ${task.person.name}` : "Add a staff member"} onClose={close}><EditForm person={task.person} onDone={(name, pin) => done(name)(pin)} /></Dialog>}
       {task?.kind === "pin" && <Dialog title={`Reset ${task.person.name}'s PIN?`} onClose={close}><Confirm text="Their current PIN stops working. You get a temporary PIN to give them, and they choose their own when they use it." button="Reset PIN" action={() => resetPin(task.person.id)} onDone={done(task.person.name)} /></Dialog>}
+      {task?.kind === "primary" && <Dialog title={task.person.primary ? `Remove ${task.person.name} as primary contact?` : `Make ${task.person.name} a primary contact?`} onClose={close}><Confirm text={task.person.primary ? "They stay an admin, but can no longer add, change or switch off staff." : "They can add, change and switch off staff, the same as you."} button={task.person.primary ? "Remove" : "Make primary contact"} action={() => setPrimaryContact(task.person.id, !task.person.primary)} onDone={close} /></Dialog>}
       {task?.kind === "on" && <Dialog title={`Switch ${task.person.name} back on?`} onClose={close}><Confirm text="They can open their profile again, starting with a new temporary PIN." button="Switch on" action={() => setStaffActive(task.person.id, true)} onDone={done(task.person.name)} /></Dialog>}
       {task?.kind === "off" && <Dialog title={`Switch off ${task.person.name}?`} onClose={close}>
         <Confirm text="They can't open their profile any more. Everything they did stays in the records." people={task.person.open > 0 ? others(task.person) : undefined} peopleLabel={`Who takes over their ${task.person.open} open ${task.person.open === 1 ? "lead" : "leads"}?`} button="Switch off" danger action={(to) => setStaffActive(task.person.id, false, to)} onDone={() => setTask({ kind: "left", name: task.person.name })} /></Dialog>}

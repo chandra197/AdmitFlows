@@ -69,8 +69,37 @@ describe("what a login can reach", () => {
     expect((await bala.from("branding_properties").update({ theme_preset: "red" }).eq("college_id", a.id).select("college_id")).data).toEqual([]);
     expect((await bala.from("college_contacts").delete().eq("college_id", a.id).select("id")).data).toEqual([]);
     expect((await bala.from("professors").update({ role: "admin" }).eq("id", a.people.Bala.id)).error).not.toBeNull();
-    for (const r of [bala.rpc("save_staff", { p_id: a.people.Bala.id, p_data: { name: "B", role: "admin" } }), bala.rpc("reset_pin", { p_professor: a.people.Asha.id }), bala.rpc("move_open_leads", { p_from: a.people.Charan.id, p_to: a.people.Bala.id }), bala.rpc("import_leads", { p_file_name: "x", p_rows: [], p_errors: [] }), bala.rpc("build_daily_report", { p_college: a.id })]) expect((await r).error?.message).toMatch(/admin/i);
+    for (const r of [bala.rpc("reset_pin", { p_professor: a.people.Asha.id }), bala.rpc("move_open_leads", { p_from: a.people.Charan.id, p_to: a.people.Bala.id }), bala.rpc("import_leads", { p_file_name: "x", p_rows: [], p_errors: [] }), bala.rpc("build_daily_report", { p_college: a.id })]) expect((await r).error?.message).toMatch(/admin/i);
     expect((await bala.from("data_transfers").select("id")).data).toEqual([]);
+  });
+  it("lets only a primary contact add, change or switch off staff", async () => {
+    const c = await createCollege({ staff: [{ name: "Asha Owner", role: "admin" }, { name: "Omar Office", role: "admin" }, { name: "Bala Counselor", role: "counselor" }] });
+    const [owner, office, counselor] = await Promise.all([as(c, "Asha"), as(c, "Omar"), as(c, "Bala")]);
+    const add = (db: Db, name: string) => db.rpc("save_staff", { p_id: null as unknown as string, p_data: { name, role: "counselor" } });
+    for (const db of [office, counselor]) {
+      expect((await add(db, "Nope")).error?.message).toMatch(/Only a primary contact/);
+      expect((await db.rpc("set_staff_active", { p_id: c.people.Bala.id, p_active: false })).error?.message).toMatch(/Only a primary contact/);
+      expect((await db.rpc("set_primary_contact", { p_id: c.people.Omar.id, p_on: true })).error?.message).toMatch(/Only a primary contact/);
+      expect((await db.rpc("platform_make_primary_contact", { p_professor: c.people.Omar.id })).error).not.toBeNull();
+      expect((await db.from("professors").update({ is_primary_contact: true }).eq("id", c.people.Omar.id)).error).not.toBeNull();
+    }
+    expect((await add(owner, "Esha New")).data).toMatchObject({ pin: expect.stringMatching(/^\d{4}$/) });
+    // Another admin can help with a forgotten PIN, but can't get into the primary contact's profile that way.
+    expect((await office.rpc("reset_pin", { p_professor: c.people.Bala.id })).data).toMatch(/^\d{4}$/);
+    expect((await office.rpc("reset_pin", { p_professor: c.people.Asha.id })).error?.message).toMatch(/Only a primary contact/);
+    // Never nobody, never a counselor. Handing over works.
+    expect((await owner.rpc("set_primary_contact", { p_id: c.people.Asha.id, p_on: false })).error?.message).toMatch(/at least one primary contact/);
+    expect((await owner.rpc("set_primary_contact", { p_id: c.people.Bala.id, p_on: true })).error?.message).toMatch(/active admin/);
+    expect((await owner.rpc("set_primary_contact", { p_id: c.people.Omar.id, p_on: true })).error).toBeNull();
+    expect((await office.rpc("set_staff_active", { p_id: c.people.Asha.id, p_active: false })).error).toBeNull();
+    expect((await office.rpc("set_staff_active", { p_id: c.people.Asha.id, p_active: true })).error).toBeNull();
+    expect((await service.from("professors").select("name").eq("college_id", c.id).eq("is_primary_contact", true)).data).toEqual([{ name: "Omar Office" }]);
+    const other = await createCollege();
+    expect((await office.rpc("set_primary_contact", { p_id: other.people.Asha.id, p_on: true })).error).not.toBeNull();
+  });
+  it("gives the primary contact an admin profile when the college starts", async () => {
+    const c = await createCollege({ staff: [{ name: "Bala Counselor", role: "counselor" }] });
+    expect((await service.from("professors").select("name, role, is_primary_contact").eq("college_id", c.id).order("name")).data).toEqual([{ name: "Bala Counselor", role: "counselor", is_primary_contact: false }, { name: "Owner Contact", role: "admin", is_primary_contact: true }]);
   });
   it("lets an admin change branding but not the lead counter, status or login", async () => {
     expect((await admin.from("branding_properties").update({ theme_preset: "red" }).eq("college_id", a.id).select("college_id")).data).toHaveLength(1);

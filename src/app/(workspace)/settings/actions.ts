@@ -46,6 +46,13 @@ export async function setStaffActive(id: string, active: boolean, moveTo?: strin
   refresh();
   return { ok: active ? "Switched on." : "Switched off.", pin: (data as { pin: string | null }).pin };
 }
+export async function setPrimaryContact(id: string, on: boolean): Promise<Result> {
+  await requireCollegeAdmin();
+  const { error } = await (await db()).rpc("set_primary_contact", { p_id: id, p_on: on });
+  if (error) return { error: plainError(error) };
+  refresh();
+  return { ok: "Saved." };
+}
 export async function moveLeads(from: string, to: string): Promise<Result> {
   await requireCollegeAdmin();
   const { data, error } = await (await db()).rpc("move_open_leads", { p_from: from, p_to: to });
@@ -139,7 +146,7 @@ export async function saveBranding(data: unknown): Promise<Result> {
 }
 
 // Messages
-const templateSchema = z.object({ name, body: z.string().trim().min(1, "Write the message").max(1500, "Keep the message under 1,500 characters"), is_active: z.boolean() });
+const templateSchema = z.object({ name, body: z.string().trim().min(1, "Write the message").max(1500, "Keep the message under 1,500 characters"), is_active: z.boolean(), attach_brochure: z.boolean(), attach_fees: z.boolean() });
 export async function saveTemplate(id: string | null, data: unknown): Promise<Result> {
   const { college } = await requireCollegeAdmin();
   const parsed = templateSchema.safeParse(data);

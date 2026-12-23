@@ -25,7 +25,7 @@ export async function createCollege({ name, code = letters(), theme = "purple", 
   name ??= `Test College ${code}`;
   staff ??= [{ name: "Asha Admin", role: "admin" }, { name: "Bala Counselor", role: "counselor" }, { name: "Charan Counselor", role: "counselor" }, { name: "Divya Desk", role: "receptionist" }];
   const step = async (n: number, d: unknown, id: string | null) => { const r = await service.rpc("save_onboarding_step", { p_college: id as string, p_step: n, d: d as never, p_next: n + 1 }); if (r.error) throw new Error(r.error.message); return r.data; };
-  const id = await step(1, { name, code_prefix: code, phone: "+919000000000", email: null, address: "Hyderabad", contacts: [{ name: "Owner Contact", designation: "Owner", phone: "+919000000001", email: "owner@college.example", receives_daily_report: true }] }, null);
+  const id = await step(1, { name, code_prefix: code, phone: "+919000000000", email: null, address: "Hyderabad", contacts: [{ name: staff.find((s) => s.role === "admin")?.name ?? "Owner Contact", designation: "Owner", phone: "+919000000001", email: "owner@college.example", receives_daily_report: true }] }, null);
   await step(2, { target_admissions: 300, has_hostel: true, has_transport: true, courses: [{ name: "MPC", batches: ["Spark", "Regular"] }, { name: "BiPC", batches: ["Regular"] }] }, id);
   await step(3, { theme_preset: theme }, id);
   await step(4, { staff: staff.map((s) => ({ phone: null, ...s })) }, id);

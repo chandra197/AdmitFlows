@@ -22,7 +22,7 @@ export default async function MessagesPage({ searchParams }: PageProps<"/dashboa
         {messages.map((m) => (
           <li key={m.id} className="card p-4">
             <div className="mb-2.5 flex flex-wrap justify-between gap-x-4 gap-y-1"><span><Link href={`/leads/${m.lead.id}`} className="font-semibold hover:underline">{m.lead.student}</Link> <span className="text-muted">{m.lead.number} · Parent: {m.lead.parent}</span></span><span className="hint">{m.name} · {m.assignedTo}</span></div>
-            <SendMessage id={m.id} phone={m.phone} text={m.text} />
+            <SendMessage id={m.id} phone={m.phone} parent={m.lead.parent} text={m.text} files={m.files} />
           </li>
         ))}
       </ul>
