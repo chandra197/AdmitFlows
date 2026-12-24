@@ -39,7 +39,7 @@ export function AfterCall() {
   return (
     <Dialog key={ask.at} title="How did the call go?" onClose={() => setAsk(null)}>
       <p className="-mt-2 mb-4 text-muted">{ask.context.student} · {ask.context.number}</p>
-      <LogForm leadId={ask.lead} followUpId={ask.followUp} voice={ask.context.voice} button="Save" hint="No answer? Type a word or two, or close this window." onSaved={() => setTimeout(() => setAsk(null), 1800)} />
+      <LogForm leadId={ask.lead} followUpId={ask.followUp} speak={[ask.context.student, ask.context.parent]} button="Save" hint="No answer? Type a word or two, or close this window." onSaved={() => setTimeout(() => setAsk(null), 1800)} />
     </Dialog>
   );
 }

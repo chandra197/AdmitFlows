@@ -627,14 +627,14 @@ isOneToOne: false
                   ]
                 },"voice_notes": {
                   Row: {
-                    "college_id": string,"created_at": string,"id": number,"lead_id": string,"professor_id": string
+                    "college_id": string,"created_at": string,"id": number,"professor_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "college_id": string,"created_at"?: string,"id"?: never,"lead_id": string,"professor_id": string
+                    "college_id": string,"created_at"?: string,"id"?: never,"professor_id": string
                   }
                   Update: {
-                    "college_id"?: string,"created_at"?: string,"id"?: never,"lead_id"?: string,"professor_id"?: string
+                    "college_id"?: string,"created_at"?: string,"id"?: never,"professor_id"?: string
                   }
                   Relationships: [
                     {
@@ -649,12 +649,6 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "platform_college_list"
       referencedColumns: ["id"]
-    },{
-      foreignKeyName: "voice_notes_college_id_lead_id_fkey"
-      columns: ["college_id","lead_id"]
-isOneToOne: false
-      referencedRelation: "leads"
-      referencedColumns: ["college_id","id"]
     },{
       foreignKeyName: "voice_notes_college_id_professor_id_fkey"
       columns: ["college_id","professor_id"]
@@ -712,7 +706,7 @@ isOneToOne: false
 { Args: { "p_pin": string,"p_professor": string }; Returns: Json
                            },
 "claim_voice_note":
-{ Args: { "p_lead": string }; Returns: undefined
+{ Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "close_profile":
 { Args: Record<PropertyKey, never>; Returns: undefined
@@ -799,9 +793,6 @@ isOneToOne: false
 "reset_pin":
 { Args: { "p_professor": string }; Returns: string
                            },
-"save_call_note":
-{ Args: { "p": Json,"p_channel": string,"p_follow_up"?: string,"p_lead": string,"p_notes": string }; Returns: Json
-                           },
 "save_onboarding_step":
 { Args: { "d": Json,"p_college": string,"p_next": number,"p_step": number }; Returns: string
                            },
@@ -813,9 +804,6 @@ isOneToOne: false
                            },
 "session_is_live":
 { Args: Record<PropertyKey, never>; Returns: boolean
-                           },
-"set_next_follow_up":
-{ Args: { "p_due": string,"p_lead": string }; Returns: undefined
                            },
 "set_own_pin":
 { Args: { "p_new_pin": string,"p_old_pin": string,"p_professor": string }; Returns: Json

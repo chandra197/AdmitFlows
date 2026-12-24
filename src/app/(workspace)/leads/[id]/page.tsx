@@ -52,7 +52,7 @@ export default async function LeadPage({ params, searchParams }: PageProps<"/lea
       <section id="follow-ups" className="scroll-mt-20 border-t border-[#d9d9de] px-4 py-6 md:px-8">
         <div className="max-w-6xl">
           <h2 className="mb-4 text-[17px] font-semibold">Follow Ups</h2>
-          {!list.deleted_at && <div className="md:grid md:grid-cols-[minmax(110px,170px)_1fr] md:gap-3"><span className="mb-1.5 block md:pt-2 md:text-right">New Follow Up</span><LogForm leadId={id} hint={hint} voice={env.sarvamKey ? { today: todayIST(), courses, statuses, now: { status_id: list.status_id!, course_id: lead.course_id, batch_id: lead.batch_id ?? "", is_high_priority: list.is_high_priority!, school_name: list.school_name ?? "", city: list.city ?? "" } } : undefined} button="Add Follow Up" /></div>}
+          {!list.deleted_at && <div className="md:grid md:grid-cols-[minmax(110px,170px)_1fr] md:gap-3"><span className="mb-1.5 block md:pt-2 md:text-right">New Follow Up</span><LogForm leadId={id} hint={hint} speak={env.sarvamKey ? [list.student!, list.parent!] : undefined} button="Add Follow Up" /></div>}
           <div className="mt-7 md:grid md:grid-cols-[minmax(110px,170px)_1fr] md:gap-3">
             <h3 className="mb-2 md:pt-2 md:text-right">Activities: {activities.length}</h3>
             <ol className="min-w-0 space-y-2.5">{activities.map((a) => (
