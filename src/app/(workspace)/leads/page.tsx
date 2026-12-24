@@ -70,7 +70,7 @@ export default async function LeadsPage({ searchParams }: PageProps<"/leads">) {
               <span className="block text-[13px] text-muted">{r.course} · {r.source} · {r.assigned_to_name}</span>
               {r.next_follow_up && <span className="block text-[13px] text-muted">Next follow-up {formatDate(r.next_follow_up)}</span>}
             </Link>
-            <div className="mt-3 grid grid-cols-3 gap-2"><CallButton phone={r.parent_phone!} className="btn h-11 px-1!" /><WhatsAppButton phone={r.parent_phone!} className="btn h-11 px-1!" /><Link href={`/leads/${r.id}`} className="btn btn-primary h-11 px-1!">Open</Link></div>
+            <div className="mt-3 grid grid-cols-3 gap-2"><CallButton phone={r.parent_phone!} lead={r.id!} className="btn h-11 px-1!" /><WhatsAppButton phone={r.parent_phone!} className="btn h-11 px-1!" /><Link href={`/leads/${r.id}`} className="btn btn-primary h-11 px-1!">Open</Link></div>
           </article>))}
         {rows.length === 0 && <p className="card mt-3 px-4 py-10 text-center text-muted">{searching ? "Nothing matches your search." : "No leads here yet."}</p>}
         <div className="mt-3 [&>div]:border-0"><Pager page={page} size={PAGE_SIZE} total={total} /></div>

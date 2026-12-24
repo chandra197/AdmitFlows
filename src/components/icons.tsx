@@ -13,6 +13,8 @@ const paths = {
   flag: '<path d="M6 21V4h11l-2.5 4L17 12H6"/>',
   phone: '<path d="M6.5 3.5h3l1.5 4.5-2 1.5a12 12 0 0 0 5.5 5.5l1.5-2 4.5 1.5v3a2 2 0 0 1-2.2 2A17 17 0 0 1 4.5 5.7a2 2 0 0 1 2-2.2z"/>',
   whatsapp: '<path d="M4 20l1.3-4A8.2 8.2 0 1 1 8.3 19z"/><path d="M9.2 8.5c0 3.5 2.8 6.3 6.3 6.3l.5-1.7-2-1-1 .9a5 5 0 0 1-2-2l.9-1-1-2z"/>',
+  mic: '<rect x="9" y="3.5" width="6" height="10.5" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M9 21h6"/>',
+  stop: '<rect x="6.5" y="6.5" width="11" height="11" rx="2"/>',
   menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
   calendar: '<rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M8 3.5v4M16 3.5v4"/>',
   filter: '<path d="M4 5h16l-6.2 7.5V19l-3.6-2v-4.5z"/>',

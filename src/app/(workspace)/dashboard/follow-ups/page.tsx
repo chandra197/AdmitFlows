@@ -96,7 +96,7 @@ export default async function FollowUpsPage({ searchParams }: PageProps<"/dashbo
             {r.notes && <p className="mt-1.5 line-clamp-3">{r.notes}</p>}
             <div className="text-[13px] text-muted">{r.type === "unscheduled" ? "Unscheduled" : `Due ${formatDate(r.due_on)}`} · {r.assigned_to_name}</div>
             <div className="mt-3 grid grid-cols-3 gap-2">
-              <CallButton phone={r.parent_phone!} className="btn h-11 px-1!" /><WhatsAppButton phone={r.parent_phone!} className="btn h-11 px-1!" />
+              <CallButton phone={r.parent_phone!} lead={r.lead_id!} followUp={["pending", "overdue"].includes(r.action_status!) ? r.id! : undefined} className="btn h-11 px-1!" /><WhatsAppButton phone={r.parent_phone!} className="btn h-11 px-1!" />
               <Link href={`/follow-ups/${r.id}`} className="btn btn-primary h-11 px-1!">{["pending", "overdue"].includes(r.action_status!) ? "Log Note" : "Details"}</Link>
             </div>
           </article>))}

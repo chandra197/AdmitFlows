@@ -6,6 +6,7 @@ import { Notice } from "@/components/forms";
 import { PriorityFlag } from "@/components/icons";
 import { LogForm } from "@/components/log-form";
 import { SendMessage } from "@/components/send-message";
+import { env } from "@/lib/env";
 import { formatDate, formatDateTime, roleLabel, todayIST } from "@/lib/format";
 import { timeline } from "@/lib/timeline";
 import { one } from "@/lib/list-query";
@@ -43,7 +44,7 @@ export default async function LeadPage({ params, searchParams }: PageProps<"/lea
         tenth_board: list.tenth_board ?? "", school_name: list.school_name ?? "", course_id: lead.course_id, batch_id: lead.batch_id ?? "", source: list.source!, is_high_priority: list.is_high_priority!, consent: !!list.whatsapp_consent_at,
         status_id: list.status_id!, lost_reason: list.lost_reason ?? "", messages_paused: !!lead.messages_paused_at, opted_out: !!list.whatsapp_opted_out_at, updated_at: lead.updated_at,
       }}
-      contact={<><CallButton phone={list.parent_phone!} className="btn h-11 flex-1 md:h-auto md:flex-none" /><WhatsAppButton phone={list.parent_phone!} className="btn h-11 flex-1 md:h-auto md:flex-none" /><a href="#follow-ups" className="btn btn-primary h-11 flex-1 md:hidden">Follow Up</a></>}
+      contact={<><CallButton phone={list.parent_phone!} lead={id} className="btn h-11 flex-1 md:h-auto md:flex-none" /><WhatsAppButton phone={list.parent_phone!} className="btn h-11 flex-1 md:h-auto md:flex-none" /><a href="#follow-ups" className="btn btn-primary h-11 flex-1 md:hidden">Follow Up</a></>}
       banner={<>
         {one((await searchParams).saved) && <Notice kind="success" className="mb-4">{list.lead_number} is saved. The first follow-up is on {formatDate(list.next_follow_up)}. <Link href="/leads/new" className="font-semibold underline">Enroll another lead</Link></Notice>}
         {messages.map((m) => <section key={m.id} className="card mb-4 p-4" aria-label="WhatsApp message to send"><h2 className="mb-2.5 font-semibold">WhatsApp message ready: {m.name}</h2><SendMessage id={m.id} phone={m.phone} parent={m.lead.parent} text={m.text} files={m.files} /></section>)}
@@ -51,7 +52,7 @@ export default async function LeadPage({ params, searchParams }: PageProps<"/lea
       <section id="follow-ups" className="scroll-mt-20 border-t border-[#d9d9de] px-4 py-6 md:px-8">
         <div className="max-w-6xl">
           <h2 className="mb-4 text-[17px] font-semibold">Follow Ups</h2>
-          {!list.deleted_at && <div className="md:grid md:grid-cols-[minmax(110px,170px)_1fr] md:gap-3"><span className="mb-1.5 block md:pt-2 md:text-right">New Follow Up</span><LogForm leadId={id} hint={hint} button="Add Follow Up" /></div>}
+          {!list.deleted_at && <div className="md:grid md:grid-cols-[minmax(110px,170px)_1fr] md:gap-3"><span className="mb-1.5 block md:pt-2 md:text-right">New Follow Up</span><LogForm leadId={id} hint={hint} voice={env.sarvamKey ? { today: todayIST(), courses, statuses, now: { status_id: list.status_id!, course_id: lead.course_id, batch_id: lead.batch_id ?? "", is_high_priority: list.is_high_priority!, school_name: list.school_name ?? "", city: list.city ?? "" } } : undefined} button="Add Follow Up" /></div>}
           <div className="mt-7 md:grid md:grid-cols-[minmax(110px,170px)_1fr] md:gap-3">
             <h3 className="mb-2 md:pt-2 md:text-right">Activities: {activities.length}</h3>
             <ol className="min-w-0 space-y-2.5">{activities.map((a) => (

@@ -14,7 +14,7 @@ const everything = ["branding_properties", "college_contacts", "college_courses"
 describe("one college can never see or change another", () => {
   it("lists every table that holds college data", async () => {
     const tables = await sql<{ t: string }>("select table_name t from information_schema.columns where table_schema = 'public' and column_name = 'college_id' and table_name in (select tablename from pg_tables where schemaname = 'public')");
-    expect(tables.map((x) => x.t).sort()).toEqual([...everything, "professor_pins", "profile_sessions", "daily_reports"].sort());
+    expect(tables.map((x) => x.t).sort()).toEqual([...everything, "professor_pins", "profile_sessions", "daily_reports", "voice_notes"].sort());
     expect(await sql("select relname from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' and not relrowsecurity")).toEqual([]);
   });
   it.each(everything)("reads only its own %s", async (table) => {

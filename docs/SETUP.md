@@ -65,7 +65,17 @@ select vault.create_secret('YOUR JOBS_SECRET', 'jobs_secret');
 
 To test it, run `select call_website_job('daily-report');`. The control panel shows each college's reports on the college's page.
 
-## 6. Check before the first real college
+## 6. Spoken follow-up notes
+
+The microphone button stays hidden until the first key is there.
+
+1. **Speech to text:** create an account at [dashboard.sarvam.ai](https://dashboard.sarvam.ai) and make an API key. On the website's **Environment** page in Render, add it as `SARVAM_API_KEY`.
+2. **Filling in the note, status and next date:** create an account at [platform.claude.com](https://platform.claude.com), add credit, and make an API key. Add it as `ANTHROPIC_API_KEY`. Without it, the note is only the words that were heard.
+3. Save, wait for Render to restart, then open a lead and press **Speak your note**.
+
+Set a monthly spending limit in both accounts. A college can make 400 recordings in 24 hours. `NOTES_MODEL` changes the Claude model that reads the notes. The recordings and the text heard are not stored by AdmitFlows, but they pass through these two companies, so the agreement with a college should say so.
+
+## 7. Check before the first real college
 
 - [ ] Onboard a made-up college, sign in, enroll a lead, send yourself the welcome message.
 - [ ] Open the brochure link from that message on a phone.
