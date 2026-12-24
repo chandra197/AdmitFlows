@@ -2,7 +2,7 @@ import { type BrowserContext, expect, type Page, test } from "@playwright/test";
 import { createServer, type Server } from "node:http";
 import { addDays } from "@/lib/format";
 import { as, createCollege, enroll, service, today } from "../support";
-import { enter, shot } from "./helpers";
+import { createPlatformAdmin, enter, shot } from "./helpers";
 
 // The website has to be started with SARVAM_API_URL and ANTHROPIC_BASE_URL on port 4011 for these tests.
 test.skip(!process.env.SARVAM_API_URL?.startsWith("http://127.0.0.1:4011"), "No stand-in speech service is set");
@@ -153,4 +153,23 @@ test("a long note is sent in parts", async ({ page }) => {
   await page.getByRole("button", { name: "Done" }).click();
   await expect(page.getByLabel("New follow up")).toHaveValue(`${HEARD} ${HEARD}`);
   expect(uploads).toHaveLength(2);
+});
+
+test("the owner compares two models on made-up notes", async ({ page }) => {
+  const owner = await createPlatformAdmin();
+  answer = full({ status: null, group: null, next_follow_up: "2027-04-17" });
+  await page.goto("/admin/compare");
+  await expect(page).toHaveURL(/admin\/login/);
+  await page.getByLabel("Email").fill(owner.email);
+  await page.getByLabel("Password", { exact: true }).fill(owner.password);
+  await page.getByRole("button", { name: "Sign In" }).click();
+  await page.getByRole("link", { name: "Compare AI models for spoken notes" }).click();
+  await page.getByRole("button", { name: "Run the comparison" }).click();
+  await expect(page.getByRole("region", { name: "Result" }).getByText("2 of 12 notes fully right")).toHaveCount(2);
+  await expect(page.getByRole("region", { name: "Smaller model, note 2" })).toContainText("BiPC");
+  await shot(page, "compare");
+  expect(new Set(prompts.map((p) => p.model))).toEqual(new Set(["claude-opus-5-6", "claude-haiku-5-5"]));
+  answer = null;
+  await page.getByRole("button", { name: "Run again" }).click();
+  await expect(page.getByText(/Neither model answered \(400/)).toBeVisible();
 });

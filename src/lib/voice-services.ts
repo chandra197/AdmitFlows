@@ -2,7 +2,7 @@ import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { env } from "./env";
-import { answerSchema, type Draft, INSTRUCTIONS, question, toDraft, type VoiceContext } from "./voice-note";
+import { type Answer, answerSchema, type Draft, INSTRUCTIONS, question, toDraft, type VoiceContext } from "./voice-note";
 
 /** Speech to text by Sarvam, which knows Telugu, Hindi and Indian English, also mixed in one sentence. */
 export async function toText(parts: File[], terms: string[]): Promise<string> {
@@ -24,20 +24,30 @@ export async function toText(parts: File[], terms: string[]): Promise<string> {
   return texts.filter(Boolean).join(" ");
 }
 
-/** Reads the note, status, next date and details out of the text. Null when that can't be done, so the plain text is used instead. */
-export async function understand(transcript: string, context: VoiceContext, people: { student: string; parent: string }): Promise<Draft | null> {
-  if (!env.anthropicKey) return null;
+type People = { student: string; parent: string };
+export type Reading = { answer: Answer | null; problem: string; tokensIn: number; tokensOut: number; ms: number };
+
+/** Asks one Claude model to fill in the follow-up from the text. */
+export async function askModel(model: string, transcript: string, context: VoiceContext, people: People): Promise<Reading> {
+  const client = new Anthropic({ apiKey: env.anthropicKey, timeout: 40_000, maxRetries: 1 }), began = Date.now();
   try {
-    const client = new Anthropic({ apiKey: env.anthropicKey, timeout: 40_000, maxRetries: 1 });
     const response = await client.messages.parse({
-      model: env.notesModel, max_tokens: 8000, system: INSTRUCTIONS,
+      model, max_tokens: 8000, system: INSTRUCTIONS,
       messages: [{ role: "user", content: question(transcript, context, people) }],
       output_config: { effort: "low", format: zodOutputFormat(answerSchema(context)) },
     });
-    if (response.stop_reason !== "end_turn" || !response.parsed_output?.note.trim()) { console.error("Spoken note: no usable answer", response.stop_reason); return null; }
-    return toDraft(response.parsed_output, context);
+    const usable = response.stop_reason === "end_turn" && !!response.parsed_output?.note.trim();
+    return { answer: usable ? response.parsed_output : null, problem: usable ? "" : `Stopped: ${response.stop_reason}`, tokensIn: response.usage.input_tokens, tokensOut: response.usage.output_tokens, ms: Date.now() - began };
   } catch (e) {
-    console.error("Spoken note: could not read the text", e instanceof Anthropic.APIError ? `${e.status} ${e.type}` : e instanceof Error ? e.name : "");
-    return null;
+    const problem = e instanceof Anthropic.APIError ? `${e.status ?? "No answer"} ${e.type ?? ""}`.trim() : e instanceof Error ? e.name : "Unknown";
+    return { answer: null, problem, tokensIn: 0, tokensOut: 0, ms: Date.now() - began };
   }
+}
+
+/** Reads the note, status, next date and details out of the text. Null when that can't be done, so the plain text is used instead. */
+export async function understand(transcript: string, context: VoiceContext, people: People): Promise<Draft | null> {
+  if (!env.anthropicKey) return null;
+  const { answer, problem } = await askModel(env.notesModel, transcript, context, people);
+  if (!answer) { console.error("Spoken note: could not read the text", problem); return null; }
+  return toDraft(answer, context);
 }

@@ -40,6 +40,7 @@ export default async function CollegesPage() {
             ))}
           </ul>
         )}
+        <p className="mt-6"><Link href="/admin/compare" className="link">Compare AI models for spoken notes</Link></p>
       </main>
     </>
   );

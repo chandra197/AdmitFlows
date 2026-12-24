@@ -73,7 +73,9 @@ The microphone button stays hidden until the first key is there.
 2. **Filling in the note, status and next date:** create an account at [platform.claude.com](https://platform.claude.com), add credit, and make an API key. Add it as `ANTHROPIC_API_KEY`. Without it, the note is only the words that were heard.
 3. Save, wait for Render to restart, then open a lead and press **Speak your note**.
 
-Set a monthly spending limit in both accounts. A college can make 400 recordings in 24 hours. `NOTES_MODEL` changes the Claude model that reads the notes. The recordings and the text heard are not stored by AdmitFlows, but they pass through these two companies, so the agreement with a college should say so.
+To choose between the larger and the smaller Claude model, open **Compare AI models for spoken notes** at the bottom of `/admin`. To use the smaller one, add `NOTES_MODEL` with the value `claude-haiku-5-5`.
+
+Set a monthly spending limit in both accounts. A college can make 400 recordings in 24 hours. The recordings and the text heard are not stored by AdmitFlows, but they pass through these two companies, so the agreement with a college should say so.
 
 ## 7. Check before the first real college
 
